@@ -1,0 +1,8 @@
+steps:
+  - label: ":broom: Cleanup Old Images"
+    key: "cleanup"
+    command: "./.buildkite/scripts/cleanup-images.sh"
+    agents:
+      image: "gcr.io/google.com/cloudsdktool/google-cloud-cli:431.0.0@sha256:6a8a85c6c68b1d85621f61d46c5a8e49cb2420193ad1f4f12dd766f75ee30d87"
+      cpu: "1"
+      memory: "2Gi"

@@ -1,0 +1,14 @@
+= Cluster Creation
+
+The terraform configuration here can be used to create kubernetes cluster for personal dev/test.
+It makes use of terraform configurations that are normally used to set up integration test environments.
+
+== Usage
+To create a gke cluster
+
+. Edit `gke/terraform.tfvars` with details for your desired cluster
+. In `gke/`
+.. Run `terraform init`
+.. Run `terraform plan --out=tfplan`, check that the planned changes look good
+.. Run `terraform apply tfplan`
+. When you want to destroy the cluster, run `terraform apply --destroy tfplan`

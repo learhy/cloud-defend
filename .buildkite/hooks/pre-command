@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source $(dirname -- "${BASH_SOURCE}";)/../scripts/utils.sh
+
+### Set up secrets
+# If a step is being run that requires using secrets, load and export those secrets here.
+# NOTE: All pipeline secrets MUST be defined in this pre-command hook.
+
+
+if [ "$BUILDKITE_PIPELINE_SLUG" = "cloud-defend" ] || \
+    [ "$BUILDKITE_PIPELINE_SLUG" = "cloud-defend-snapshot-build" ] || \
+	[ "$BUILDKITE_PIPELINE_SLUG" = "cloud-defend-staging-build" ]; then
+    if [ "$BUILDKITE_STEP_KEY" = "sync_policy_schema" ]; then
+        GH_TOKEN=$(retry 5 5 vault read -field=token secret/ci/elastic-cloud-defend/gh-token)
+        export GH_TOKEN
+    fi
+
+    if [ "$BUILDKITE_STEP_KEY" = "build_test_images" ]; then
+        TEST_GCR_ACCESS_KEY=$(retry 5 5 vault read --field=gcr secret/ci/elastic-cloud-defend/test-registry-creds)
+        export TEST_GCR_ACCESS_KEY
+    fi
+
+    if [ "$BUILDKITE_STEP_KEY" = "integration_tests" ]; then
+        K8S_CONTROL_PLANE_SECRET=$(retry 5 5 vault read --field=cluster_endpoint "secret/ci/elastic-cloud-defend/k8s-creds/${CLUSTER}")
+        export K8S_CONTROL_PLANE_SECRET
+
+        K8S_CA_CERT_SECRET=$(retry 5 5 vault read --field=ca_certificate "secret/ci/elastic-cloud-defend/k8s-creds/${CLUSTER}")
+        export K8S_CA_CERT_SECRET
+
+        K8S_SA_TOKEN=$(retry 5 5 vault read --field=sa_token "secret/ci/elastic-cloud-defend/k8s-creds/${CLUSTER}")
+        export K8S_SA_TOKEN
+
+        BUILDKITE_ANALYTICS_TOKEN=$(retry 5 5 vault read --field=token secret/ci/elastic-cloud-defend/buildkite-analytics)
+        export BUILDKITE_ANALYTICS_TOKEN
+    fi
+
+    if [ "$BUILDKITE_STEP_KEY" = "mkt" ]; then
+        TEST_RUNNER_SA_SECRET=$(retry 5 5 vault read --field=token secret/ci/elastic-cloud-defend/kernel-test-runner-service-account)
+        export TEST_RUNNER_SA_SECRET
+    fi
+
+    if [ "$BUILDKITE_STEP_KEY" = "terraform" ]; then
+        AWS_ACCESS_KEY_ID=$(retry 5 5 vault read --field=aws-access-key-id secret/ci/elastic-cloud-defend/terraform-aws-creds)
+        export AWS_ACCESS_KEY_ID
+
+        AWS_SECRET_ACCESS_KEY=$(retry 5 5 vault read --field=aws-secret-access-key secret/ci/elastic-cloud-defend/terraform-aws-creds)
+        export AWS_SECRET_ACCESS_KEY
+
+        AWS_DEFAULT_REGION=$(retry 5 5 vault read --field=aws-default-region secret/ci/elastic-cloud-defend/terraform-aws-creds)
+        export AWS_DEFAULT_REGION
+
+        GCP_KEYFILE=$(retry 5 5 vault read --field=value secret/ci/elastic-cloud-defend/terraform-gcp-creds)
+        export GCP_KEYFILE
+
+        GCR_SA_KEYFILE=$(retry 5 5 vault read --field=value secret/ci/elastic-cloud-defend/k8s-creds/gcr_key)
+        export GCR_SA_KEYFILE
+    fi
+fi
+
+# Publish step secrets are only needed for staging/snapshot builds
+if [ "$BUILDKITE_PIPELINE_SLUG" = "cloud-defend-snapshot-build" ] || \
+	[ "$BUILDKITE_PIPELINE_SLUG" = "cloud-defend-staging-build" ]; then
+    if [ "$BUILDKITE_STEP_KEY" = "publish" ]; then
+        DRA_CREDS_SECRET=$(retry 5 5 vault kv get -field=data -format=json kv/ci-shared/release/dra-role)
+        export DRA_CREDS_SECRET
+    fi
+fi
+
+if [ "${BUILDKITE_PIPELINE_SLUG}" = "cloud-defend-cleanup-images" ] && [ "${BUILDKITE_STEP_KEY}" = "cleanup" ]; then
+    TEST_GCR_ACCESS_KEY=$(retry 5 5 vault read --field=gcr secret/ci/elastic-cloud-defend/test-registry-creds)
+    export TEST_GCR_ACCESS_KEY
+fi

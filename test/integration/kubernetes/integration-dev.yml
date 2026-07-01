@@ -1,0 +1,235 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloud-defend-integration-dev
+  namespace: default
+  labels:
+    app: cloud-defend-integration-dev
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cloud-defend-integration-dev
+  template:
+    metadata:
+      labels:
+        app: cloud-defend-integration-dev
+    spec:
+      serviceAccountName: cloud-defend-k8s
+      containers:
+      - name: cloud-defend-integration-dev
+        image: &containerImage "" # REPLACE WITH YOUR IMAGE
+        imagePullPolicy: Always
+        securityContext:
+          privileged: true
+        volumeMounts:
+          - name: boot
+            mountPath: /boot
+            readOnly: true
+          - name: sys-kernel-debug
+            mountPath: /sys/kernel/debug
+          - name: sys-fs-bpf
+            mountPath: /sys/fs/bpf
+          - name: sys-kernel-security
+            mountPath: /sys/kernel/security
+            readOnly: true
+          - name: policy-config
+            mountPath: /etc/cloud-defend
+            readOnly: false
+          - name: tmp
+            mountPath: /tmp/cloud-defend
+        env:
+        - name: CLOUD_DEFEND_PROTECT_LABELS_CSV
+          value: "elastic-cloud-defend-protect"
+        - name: CONFIGMAP_NAME
+          value: cloud-defend-dev
+        - name: CONTAINER_IMAGE_FULL_NAME
+          value: *containerImage
+      volumes:
+        - name: boot
+          hostPath:
+            path: /boot
+        - name: sys-kernel-debug
+          hostPath:
+            path: /sys/kernel/debug
+        - name: sys-fs-bpf
+          hostPath:
+            path: /sys/fs/bpf
+        - name: sys-kernel-security
+          hostPath:
+            path: /sys/kernel/security
+        - name: policy-config
+          configMap:
+            name: cloud-defend-dev
+        - name: tmp
+          hostPath:
+            path: /tmp/cloud-defend
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cloud-defend-dev
+data:
+  cloud-defend.yaml: |
+    elasticsearch:
+      api_key: "1234"
+      hosts:
+        - "6789"
+    data_streams:
+      alerts: cloud_defend.alerts
+      file: cloud_defend.file
+      process: cloud_defend.process
+      metrics: cloud_defend.metrics
+    package_policy:
+      package_policy_id: ""
+      package_policy_revision: 2
+    security-policy:
+      file:
+        selectors:
+        - name: match_etc
+          operation: [ createExecutable ]
+          targetFilePath: [ /etc/** ]
+          containerImageName: [ nginx ]
+          kubernetesNamespace: [ default ]
+        responses:
+        - match: [ match_etc ]
+          exclude: [ ]
+          actions: [ alert, block ]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: cloud-defend-k8s
+subjects:
+  - kind: ServiceAccount
+    name: cloud-defend-k8s
+    namespace: default
+roleRef:
+  kind: ClusterRole
+  name: cloud-defend-k8s
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  namespace: default
+  name: cloud-defend-k8s
+subjects:
+  - kind: ServiceAccount
+    name: cloud-defend-k8s
+    namespace: default
+roleRef:
+  kind: Role
+  name: cloud-defend-k8s
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cloud-defend-k8s-kubeadm-config
+  namespace: default
+subjects:
+  - kind: ServiceAccount
+    name: cloud-defend-k8s
+    namespace: default
+roleRef:
+  kind: Role
+  name: cloud-defend-k8s-kubeadm-config
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: cloud-defend-k8s
+  labels:
+    k8s-app: elastic-security
+rules:
+  - apiGroups: [""]
+    resources:
+      - nodes
+      - namespaces
+      - events
+      - pods
+      - services
+      - configmaps
+    verbs: ["get", "list", "watch"]
+  # Enable this rule only if planing to use kubernetes_secrets provider
+  #- apiGroups: [""]
+  #  resources:
+  #  - secrets
+  #  verbs: ["get"]
+  - apiGroups: ["extensions"]
+    resources:
+      - replicasets
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources:
+      - statefulsets
+      - deployments
+      - replicasets
+    verbs: ["get", "list", "watch"]
+  - apiGroups:
+      - ""
+    resources:
+      - nodes/stats
+    verbs:
+      - get
+  - apiGroups: [ "batch" ]
+    resources:
+      - jobs
+      - cronjobs
+    verbs: [ "get", "list", "watch" ]
+  # required for apiserver
+  - nonResourceURLs:
+      - "/metrics"
+    verbs:
+      - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cloud-defend-k8s
+  # should be the namespace where cloud-defend-k8s is running
+  namespace: default
+  labels:
+    k8s-app: elastic-security
+rules:
+  - apiGroups:
+      - coordination.k8s.io
+    resources:
+      - leases
+    verbs: ["get", "create", "update"]
+  # Below group is for dev container only. Are all these needed?
+  - apiGroups:
+      - ""
+    resources:
+      - nodes
+      - namespaces
+      - events
+      - pods
+      - services
+      - configmaps
+    verbs:
+      - "*"
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cloud-defend-k8s-kubeadm-config
+  namespace: default
+  labels:
+    k8s-app: elastic-security
+rules:
+  - apiGroups: [""]
+    resources:
+      - configmaps
+    resourceNames:
+      - kubeadm-config
+    verbs: ["get"]
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cloud-defend-k8s
+  namespace: default
+  labels:

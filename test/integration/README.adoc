@@ -1,0 +1,108 @@
+= Integration tests
+
+== Writing Tests
+
+Tests will typically:
+
+. Apply a cloud-defend policy
+. Run some action that should exercise the policy
+. Check that cloud-defend reacted properly to the policy & action that was run
+
+To add new tests, you will want to:
+
+. add the policy as a config map in `+configmaps+`
+. Load the config map in the cluster, in a test suite setup function.
+. Within the test suite, write tests that will exercise the policy actions
+. Validate that the test received a valid ECS document for the event. Integration tests don't connect to a real ES server, instead a mock network
+  transport is used that will send all ECS documents to the integration-test process. The tests can analyse the documents to validate they are correct.
+
+== Local Workflow
+
+To develop test cases, it's possible to build a development container that can be used to write, build and run test cases from within a pod running in kubernetes.
+
+The development container will contain your current workspace, as well as the Go dev environment.
+
+
+*The following instructions are for GCP, but they could be modified to work on other cloud providers.*
+
+**Create a k8s cluster for testing**
+
+See `deploy/cluster/README.adoc` for a way to create a dev cluster with Terraform. Or create it manually however you like. The cluster will only need one node.
+
+After creation, the easiest way to connect to it is to use the "Connect" button the the GCP web UI to get a gcloud command to configure kubectl. Follow
+"Kubernetes Engine" -> "Clusters" -> your cluster -> Connect (at top). After running the command, kubectl will be configured to connect to your cluster
+
+**Build the container**
+
+Run `make build-integration-dev-container`.  This step requires [buildah](https://buildah.io/). It's also possible to build with docker/podman using the
+`test/integration/containers/development/Dockerfile` containerfile. The base image is the CI image used for building cloud-defend. You'll need to log into
+the elastic container registry to have permission to pull this image.
+
+Push the image to GCR with `make buildah-gcp-login` and `make push-integration-dev-container`, or your other container runtime.
+
+**Deploy the container**
+
+Edit `test/integration/kubernetes/integration-dev.yml`, to set the image path to your image. If `make push-integration-dev-container` was used, the default
+image name will be `gcr.io/elastic-security-dev/$USER/integration-dev:latest`
+
+Deploy with `kubectl create -f test/integration/kubernetes/integration-dev.yml`
+
+**Connect to container**
+When running, you can connect to the container shell with the normal kubernetes tools (kubectl, k9s, etc.)
+
+When in the container, you'll want to build cloud-defend with the mock network transport: `make build-transport-mock`.
+Since the full workspace was copied into the container, you can edit the code you build in the container.
+
+It might be best to connect to the container in two sessions. In the first, run cloud-defend with
+`./artifacts/amd64/cloud-defend.mock --config /etc/cloud-defend/cloud-defend.yaml --sighup-policy-reload`. In the second, edit, build and run the integration tests.
+By having two open sessions, you can watch the cloud-defend logs as the tests run.
+
+**Using local files**
+
+If you want to code locally, you can do so, and copy the your local files into the container with `kubectl cp`, for example:
+
+```
+# Locally:
+kubectl cp test/integration/tests/file_test.go cloud-defend-integration-dev-c6bff4dbb-vr8vc:/code/test/integration/tests
+
+# In dev container:
+
+# Build and run cloud-defend.mock
+make build-transport-mock
+./artifacts/amd64/cloud-defend.mock --config /etc/cloud-defend/cloud-defend.yaml --sighup-policy-reload true
+
+# Run tests
+# `-p 1` flag is required, this will run suites without parallelization
+go test -v -p 1 -count 1 ./test/integration/tests/...
+```
+
+**Debugging tests**
+
+Delve is installed in the container, and can debug tests with:
+`dlv test ./test/integration/tests/<suite>/...`
+
+Delve can only run a single test package, so you must specify the suite folder to debug.
+
+== Directory Structure
+
+=== `+/configmaps+`
+Hold configmap definitions that will be used with tests
+
+=== `+/containers+`
+Hold the containerfiles that will be used with the integration tests
+
+=== `+/kubernetes+`
+Holds the resource definitions needed to run tests, namely the cloud-defend deployment and k8s job
+that will run tests.
+
+Here cloud-defend is a Deployment, not Daemonset because we only want to run on a single node where
+the test job will run, not all the nodes in the cluster.
+
+These yaml files use jinja templating to insert the actual images that will be used for testing
+
+=== `/k8s-toolkit`
+The k8s-toolkit utility helps run kubernetes actions. It can either be used as a CLI, with actions
+defined in `k8s-toolkit/cmd`, or as a library.
+
+=== `/tests`
+The integration tests

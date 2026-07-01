@@ -1,0 +1,204 @@
+base:
+  - key: "@timestamp"
+  - key: "message"
+
+agent:
+  - key: id
+  - key: version
+
+event:
+  - key: id
+  - key: category
+  - key: kind
+  - key: type
+    type_override: "[]string"
+  - key: action
+    type_override: "[]string"
+
+host:
+  - key: architecture
+  - key: boot.id
+  - key: id
+  - key: hostname
+  - key: mac
+    type_override: "[]string"
+  - key: os.family
+  - key: os.full
+  - key: os.kernel
+  - key: os.type
+  - key: os.name
+  - key: os.platform
+  - key: os.version
+  - key: name
+  - key: pid_ns_ino
+    type_override: uint64
+  - key: ip
+    type_override: "[]string"
+
+process:
+  - key: entity_id
+  - key: executable
+  - key: name
+  - key: start
+  - key: end
+  - key: exit_code
+    type_override: "*int64"
+  - key: interactive
+  - key: working_directory
+  - key: user.id
+  - key: user.name
+  - key: group.id
+  - key: group.name
+  - key: pid
+    type_override: uint32
+  - key: vpid
+    force: true
+    type_override: uint32
+  - key: args
+    type_override: "[]string"
+  - key: previous.executable
+  - key: previous.args
+    type_override: "[]string"
+  - key: thread.capabilities.permitted
+    type_override: "[]string"
+    force: true
+  - key: thread.capabilities.effective
+    type_override: "[]string"
+    force: true
+
+
+  - key: parent.entity_id
+  - key: parent.executable
+  - key: parent.interactive
+  - key: parent.name
+  - key: parent.start
+  - key: parent.working_directory
+  - key: parent.user.id
+  - key: parent.user.name
+  - key: parent.group.id
+  - key: parent.group.name
+  - key: parent.pid
+    type_override: uint32
+  - key: parent.args
+    type_override: "[]string"
+  - key: parent.thread.capabilities.permitted
+    type_override: "[]string"
+    force: true
+  - key: parent.thread.capabilities.effective
+    type_override: "[]string"
+    force: true
+
+
+  - key: group_leader.entity_id
+  - key: group_leader.executable
+  - key: group_leader.interactive
+  - key: group_leader.name
+  - key: group_leader.start
+  - key: group_leader.working_directory
+  - key: group_leader.user.id
+  - key: group_leader.user.name
+  - key: group_leader.group.id
+  - key: group_leader.group.name
+  - key: group_leader.pid
+    type_override: uint32
+  - key: group_leader.args
+    type_override: "[]string"
+  - key: group_leader.same_as_process
+    type_override: "*bool"
+
+
+  - key: session_leader.entity_id
+  - key: session_leader.executable
+  - key: session_leader.interactive
+  - key: session_leader.name
+  - key: session_leader.start
+  - key: session_leader.working_directory
+  - key: session_leader.user.id
+  - key: session_leader.user.name
+  - key: session_leader.group.id
+  - key: session_leader.group.name
+  - key: session_leader.pid
+    type_override: uint32
+  - key: session_leader.args
+    type_override: "[]string"
+  - key: session_leader.same_as_process
+    type_override: "*bool"
+
+
+  - key: entry_leader.entity_id
+  - key: entry_leader.executable
+  - key: entry_leader.interactive
+  - key: entry_leader.name
+  - key: entry_leader.start
+  - key: entry_leader.working_directory
+  - key: entry_leader.entry_meta.type
+  - key: entry_leader.user.id
+  - key: entry_leader.user.name
+  - key: entry_leader.group.id
+  - key: entry_leader.group.name
+  - key: entry_leader.pid
+    type_override: uint32
+  - key: entry_leader.args
+    type_override: "[]string"
+  - key: entry_leader.same_as_process
+    type_override: "*bool"
+
+file:
+  - key: extension
+  - key: name
+  - key: path
+
+container:
+  - key: id
+  - key: name
+  - key: image.name
+  - key: image.tag
+  - key: image.hash.all
+  - key: security_context.privileged
+    type_override: "bool"
+    force: true
+
+orchestrator:
+  - key: cluster.id
+  - key: cluster.name
+  - key: cluster.version
+  - key: namespace
+  - key: resource.ip
+    type_override: "[]string"
+  - key: resource.name
+  - key: resource.parent.type
+  - key: resource.type
+  - key: resource.annotation
+    type_override: "[]string"
+    force: true # https://github.com/elastic/ecs/pull/2181
+  - key: resource.label
+    type_override: "[]string"
+    force: true # https://github.com/elastic/ecs/pull/2181
+
+cloud:
+  - key: account.id
+  - key: account.name
+  - key: availability_zone
+  - key: instance.name
+  - key: project.id
+  - key: project.name
+  - key: provider
+  - key: region
+
+cloud_defend:
+  - key: hook_point
+    type_override: "[]string"
+    force: true
+  - key: matched_selectors
+    type_override: "[]string"
+    force: true
+  - key: package_policy_id
+    type_override: string
+    force: true
+  - key: package_policy_revision
+    type_override: uint64
+    force: true
+user:
+  - key: id
+group:
+  - key: id

@@ -1,0 +1,7 @@
+* @elastic/sec-linux-platform
+
+# CI related files
+.buildkite @elastic/sec-linux-platform @elastic/sec-crt-team
+.github @elastic/sec-linux-platform @elastic/sec-crt-team
+catalog-info.yml @elastic/sec-linux-platform @elastic/sec-crt-team
+versions.json @elastic/sec-linux-platform @elastic/sec-crt-team

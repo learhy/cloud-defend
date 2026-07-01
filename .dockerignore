@@ -1,0 +1,12 @@
+# Ignore everything by default.
+**
+
+!artifacts/amd64/cloud-defend
+!artifacts/amd64/cloud-defend.mock
+!artifacts/amd64/integration_tests.test
+!artifacts/amd64/k8s-toolkit
+!test/integration/configmaps
+!test/integration/tests
+!test/integration/containers/integration-tests/scripts
+!/deploy/containers/elastic-agent/cloud-defend.spec.yml
+!/example-config.yaml

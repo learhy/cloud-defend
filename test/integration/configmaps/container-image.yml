@@ -1,0 +1,79 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{.Name}}
+data:
+  cloud-defend.yaml: |
+    elasticsearch:
+      api_key: "1234"
+      hosts:
+        - "6789"
+    data_streams:
+      alerts: cloud_defend.alerts
+      file: cloud_defend.file
+      process: cloud_defend.process
+      metrics: cloud_defend.metrics
+    package_policy:
+      package_policy_id: ""
+      package_policy_revision: 2
+    security-policy:
+      file:
+        selectors:
+        - name: match_container_image_name
+          operation: [ modifyExecutable ]
+          targetFilePath: [ /usr/bin/** ]
+          containerImageName: [ {{.ContainerImageNameShort}} ]
+        - name: match_container_image_name_long
+          operation: [ modifyExecutable ]
+          targetFilePath: [ /usr/bin/** ]
+          containerImageFullName: [ {{.ContainerImageNameLong}} ]
+        - name: match_container_image_tag
+          operation: [ modifyExecutable ]
+          targetFilePath: [ /usr/bin/** ]
+          containerImageTag: [ {{.ContainerImageTag}} ]
+        - name: dont_match_container_image_name
+          operation: [ modifyFile ]
+          containerImageName: [ does-not-exist ]
+          targetFilePath: [ /usr/lib/** ]
+        - name: dont_match_container_image_name_long
+          operation: [ modifyFile ]
+          containerImageName: [ does-not-exist ]
+          targetFilePath: [ /usr/lib/** ]
+        - name: dont_match_container_image_tag
+          operation: [ modifyFile ]
+          containerImageTag: [ does-not-exist ]
+          targetFilePath: [ /usr/lib/** ]
+        responses:
+        - match: [ match_container_image_name, match_container_image_name_long, match_container_image_tag, dont_match_container_image_name, dont_match_container_image_name_long, dont_match_container_image_tag ]
+          exclude: [ ]
+          actions: [ block, alert ]
+      process:
+        selectors:
+        - name: match_container_image_name
+          operation: [ exec ]
+          processName: [ ls ]
+          containerImageName: [ {{.ContainerImageNameShort}} ]
+        - name: match_container_image_name_long
+          operation: [ exec ]
+          processName: [ ls ]
+          containerImageFullName: [ {{.ContainerImageNameLong}} ]
+        - name: match_container_image_tag
+          operation: [ exec ]
+          processName: [ ls ]
+          containerImageTag: [ {{.ContainerImageTag}} ]
+        - name: dont_match_container_image_name
+          operation: [ exec ]
+          containerImageName: [ does-not-exist ]
+          processName: [ pwd ]
+        - name: dont_match_container_image_name_long
+          operation: [ exec ]
+          containerImageName: [ does-not-exist ]
+          processName: [ pwd ]
+        - name: dont_match_container_image_tag
+          operation: [ exec ]
+          containerImageTag: [ does-not-exist ]
+          processName: [ pwd ]
+        responses:
+        - match: [ match_container_image_name, match_container_image_name_long, match_container_image_tag, dont_match_container_image_name, dont_match_container_image_name_long, dont_match_container_image_tag ]
+          exclude: [ ]
+          actions: [ block, alert ]

@@ -1,0 +1,72 @@
+fileSelectorFields:
+  boolWithoutDontCare:
+    - ignoreVolumeMounts
+    - ignoreVolumeFiles
+  enum:
+    - name: operation
+      values:
+        - createFile
+        - modifyFile
+        - deleteFile
+        - createExecutable
+        - modifyExecutable
+  string:
+    - containerImageName
+    - containerImageFullName
+    - containerImageTag
+    - kubernetesNamespace
+    - kubernetesClusterId
+    - kubernetesClusterName
+  stringWildCard:
+    - kubernetesPodName
+    - kubernetesPodLabel
+  path:
+    - targetFilePath
+
+processSelectorFields:
+  bool:
+    - sessionLeaderInteractive
+  enum:
+    - name: operation
+      values:
+        - fork
+        - exec
+  string:
+    - containerImageName
+    - containerImageFullName
+    - containerImageTag
+    - kubernetesNamespace
+    - kubernetesClusterId
+    - kubernetesClusterName
+  stringWildCard:
+    - kubernetesPodName
+    - kubernetesPodLabel
+    - processName
+  path:
+    - processExecutable
+
+state:
+  perContainer:
+    string:
+      - name: containerImageName
+        getter: "container.ImageNameShort"
+      - name: containerImageFullName
+        getter: "container.ImageNameLong"
+      - name: containerImageTag
+        getter: "container.ImageTag"
+      - name: kubernetesNamespace
+        getter: "pod.Spec.Namespace"
+      - name: kubernetesPodName
+        getter: "pod.Spec.Name"
+    stringSet:
+      - name: volumeMounts
+        getter: "container.VolumeMountPaths()"
+    stringArray:
+      - name: kubernetesPodLabel
+        getter: "pod.LabelStrings()"
+  perNode:
+    string:
+      - name: kubernetesClusterName
+        getter: cm.ClusterName
+      - name: kubernetesClusterId
+        getter: cm.ClusterID

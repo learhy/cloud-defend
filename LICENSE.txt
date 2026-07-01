@@ -1,0 +1,9 @@
+The https://github.com/elastic/cloud-defend repository contains source code
+under various licenses:
+
+- Source code in the 'modules/sensor/probes' directory, is dual-licensed under
+  the GNU General Public License version 2 (licenses/GPL-V2-LICENSE.txt) or
+  BSD 2-Clause License (licenses/BSD-2-CLAUSE-LICENSE.txt)
+
+- Source code in all other directories is licensed under the Apache 2 License
+  (licenses/APACHE-V2-LICENSE.txt).

@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{.Name}}
+data:
+  cloud-defend.yaml: |
+    # Policy alerts and blocks file creation, modification and deletion
+    elasticsearch:
+      api_key: "1234"
+      hosts:
+        - "6789"
+    indexes:
+      alerts: cloud_defend.alerts
+      file: cloud_defend.file
+      process: cloud_defend.process
+      metrics: cloud_defend.metrics
+    package_policy:
+      package_policy_id: ""
+      package_policy_revision: 2
+    security-policy:
+      file:
+        selectors:
+        - name: match_usr_bin_a
+          operation: [ modifyFile, deleteFile ]
+          targetFilePath: [ /usr/bin/a ]
+        - name: match_usr_bin_b
+          operation: [ createFile ]
+          targetFilePath: [ /usr/bin/b ]
+        responses:
+        - match: [ match_usr_bin_a, match_usr_bin_b ]
+          exclude: [ ]
+          actions: [ alert, block ]

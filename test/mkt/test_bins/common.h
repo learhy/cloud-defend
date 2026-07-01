@@ -1,0 +1,49 @@
+// Licensed to Elasticsearch B.V. under one or more contributor
+// license agreements. See the NOTICE file distributed with
+// this work for additional information regarding copyright
+// ownership. Elasticsearch B.V. licenses this file to you under
+// the Apache License, Version 2.0 (the "License"); you may
+// not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing,
+// software distributed under the License is distributed on an
+// "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+// KIND, either express or implied.  See the License for the
+// specific language governing permissions and limitations
+// under the License.
+
+#include <stdio.h>
+#include <sys/capability.h>
+#include <sys/types.h>
+#include <syscall.h>
+#include <unistd.h>
+
+// Convenience wrapper for glibc error checking
+#define CHECK(stmt, err)                                                                           \
+    do {                                                                                           \
+        if ((stmt) == err) {                                                                       \
+            perror(#stmt);                                                                         \
+            return -1;                                                                             \
+        }                                                                                          \
+    } while (0)
+
+void gen_pid_info_json(char *buf, size_t size)
+{
+    struct __user_cap_header_struct hdr = {_LINUX_CAPABILITY_VERSION_3, 0};
+    struct __user_cap_data_struct data[2] = {{0}};
+    uint64_t cap_permitted = 0;
+    uint64_t cap_effective = 0;
+
+    (void) capget(&hdr, data);
+    cap_permitted = ((uint64_t) data[1].permitted << 32) + (uint64_t) data[0].permitted;
+    cap_effective = ((uint64_t) data[1].effective << 32) + (uint64_t) data[0].effective;
+
+    snprintf(buf, size,
+             "{\"tid\": %d, \"ppid\": %d, \"tgid\": %d, \"sid\": %d, \"pgid\": %d, "
+             "\"cap_permitted\": \"%lu\", \"cap_effective\":\"%lu\"}",
+             (pid_t) syscall(SYS_gettid), getppid(), getpid(), getsid(0), getpgid(0), cap_permitted,
+             cap_effective);
+}

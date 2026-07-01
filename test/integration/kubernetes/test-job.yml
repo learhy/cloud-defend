@@ -1,0 +1,72 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{.Name}}
+spec:
+  ttlSecondsAfterFinished: 3600
+  template:
+    spec:
+      hostPID: true
+      serviceAccountName: cni-it-sa
+      containers:
+      - name: {{.ContainerName}}
+        image: {{.ContainerImage}}
+        imagePullPolicy: Always
+        env:
+          - name: CONFIGMAP_NAME
+            value: {{.ConfigmapName}}
+          - name: CONTAINER_IMAGE_FULL_NAME
+            value: {{.ContainerImage}}
+        volumeMounts:
+        - name: cloud-defend-policy
+          mountPath: /etc/elastic-integration-tests
+        - name: tmp
+          mountPath: /tmp/cloud-defend
+      restartPolicy: Never
+      volumes:
+      - name: cloud-defend-policy
+        configMap:
+          name: {{.ConfigmapName}}
+      - name: tmp
+        hostPath:
+          path: /tmp/cloud-defend
+  backoffLimit: 0
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  namespace: default
+  name: cni-it-role-binding
+subjects:
+  - kind: ServiceAccount
+    name: cni-it-sa
+    namespace: default
+roleRef:
+  kind: Role
+  name: cni-it-role
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cni-it-role
+  namespace: default
+  labels:
+    k8s-app: cni-tests
+rules:
+  - apiGroups: [""]
+    resources:
+      - configmaps
+    verbs: ["*"]
+  - apiGroups: [""]
+    resources:
+      - pods
+    verbs: ["get", "list", "patch"]
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cni-it-sa
+  namespace: default
+  labels:
+    k8s-app: ubuntu

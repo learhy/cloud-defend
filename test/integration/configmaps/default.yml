@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{.Name}}
+data:
+  cloud-defend.yaml: |
+    elasticsearch:
+      api_key: "1234"
+      hosts:
+        - "6789"
+    indexes:
+      alerts: cloud_defend.alerts
+      file: cloud_defend.file
+      process: cloud_defend.process
+      metrics: cloud_defend.metrics
+    package_policy:
+      package_policy_id: ""
+      package_policy_revision: 2
+    security-policy:
+      file:
+        selectors:
+        - name: match_etc
+          operation: [ createExecutable ]
+          targetFilePath: [ /etc/** ]
+          containerImageName: [ nginx ]
+          kubernetesNamespace: [ default ]
+        responses:
+        - match: [ match_etc ]
+          exclude: [ ]
+          actions: [ alert, block ]

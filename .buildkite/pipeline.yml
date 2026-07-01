@@ -1,0 +1,96 @@
+steps:
+  - label: ":pizza: Generate"
+    key: "generate"
+    command: "./.buildkite/scripts/generate.sh"
+    artifact_paths:
+      - "modules/sensor/generated_policy.go"
+      - "modules/sensor/generated_state.go"
+      - "modules/sensor/probes/headers/generated_policy_maps.h"
+      - "modules/sensor/proto/proto_string.go"
+      - "modules/sensor/bpf_bpfel_x86.go"
+      - "modules/sensor/bpf_bpfel_x86.o"
+      - "modules/sensor/bpf_bpfel_arm64.go"
+      - "modules/sensor/bpf_bpfel_arm64.o"
+    agents:
+      # When updating build image, continue to use image digests, so all builds use the correct image
+      image: "docker.elastic.co/ci-agent-images/sec-linux-platform/cloud-defend-builder@sha256:b8248236fdfe3bb891fbd4394cd070aa4168b6949694c50b11a460d8056298d9"
+      cpu: "4"
+      memory: "8Gi"
+
+  - label: ":microscope: Lint C"
+    key: "lint_c"
+    command: "make check-c-format"
+    agents:
+      image: "docker.elastic.co/ci-agent-images/sec-linux-platform/cloud-defend-builder@sha256:b8248236fdfe3bb891fbd4394cd070aa4168b6949694c50b11a460d8056298d9"
+
+  - label: ":mechanical_arm: Build amd64"
+    depends_on:
+     - "generate"
+    key: "build_amd64"
+    command: "BUILD_ARCH=amd64 ./.buildkite/scripts/build.sh"
+    artifact_paths:
+      - "artifacts/amd64/cloud-defend"
+      - "artifacts/amd64/cloud-defend-*-x86_64.tar.gz"
+      - "artifacts/dependencies*.csv"
+      - "artifacts/amd64/testrunner"
+      - "artifacts/amd64/initramfs.cpio"
+      - "artifacts/amd64/k8s-toolkit"
+      - "artifacts/amd64/integration_tests.test"
+      - "artifacts/amd64/cloud-defend.mock"
+    agents:
+      image: "docker.elastic.co/ci-agent-images/sec-linux-platform/cloud-defend-builder@sha256:b8248236fdfe3bb891fbd4394cd070aa4168b6949694c50b11a460d8056298d9"
+      cpu: "8"
+      memory: "8Gi"
+
+  - label: ":mechanical_arm: Build arm64"
+    depends_on:
+     - "generate"
+    key: "build_arm64"
+    command: "BUILD_ARCH=arm64 ./.buildkite/scripts/build.sh"
+    artifact_paths:
+      - "artifacts/arm64/cloud-defend/cloud-defend"
+      - "artifacts/arm64/cloud-defend-*-arm64.tar.gz"
+    agents:
+      image: "docker.elastic.co/ci-agent-images/sec-linux-platform/cloud-defend-builder@sha256:b8248236fdfe3bb891fbd4394cd070aa4168b6949694c50b11a460d8056298d9"
+      cpu: "8"
+      memory: "8Gi"
+
+  - label: ":bathtub: Lint Go"
+    depends_on:
+     - "generate"
+    key: "lint_go"
+    command: "./.buildkite/scripts/lint.sh"
+    agents:
+      image: "golangci/golangci-lint:v2.4.0@sha256:91460846c43b3de53eb77e968b17363e8747e6f3fc190575b52be60c49446e23"
+      cpu: "8"
+      memory: "12Gi"
+
+  - label: ":test_tube: Unit Test"
+    depends_on:
+     - "generate"
+    key: "unit_test"
+    command: "./.buildkite/scripts/unit-test.sh"
+    agents:
+      image: "docker.elastic.co/ci-agent-images/sec-linux-platform/cloud-defend-builder@sha256:b8248236fdfe3bb891fbd4394cd070aa4168b6949694c50b11a460d8056298d9"
+      cpu: "8"
+      memory: "8Gi"
+
+  - label: ":popcorn: Run MKT"
+    depends_on:
+     - "build_amd64"
+    key: "mkt"
+    command: "./.buildkite/scripts/run-mkt.sh"
+    artifact_paths:
+     - "results/bpf-check-summary.txt"
+     - "results/linux-x86_64-6.12.9.txt"
+     - "results/linux-x86_64-6.6.92.2-2.azl3.txt"
+     - "results/linux-x86_64-6.6.txt"
+     - "results/linux-x86_64-6.1.28.txt"
+     - "results/linux-x86_64-6.1.txt"
+     - "results/linux-x86_64-5.15.111.txt"
+     - "results/linux-x86_64-5.15.txt"
+     - "results/linux-x86_64-5.10.179.txt"
+     - "results/linux-x86_64-5.10.10.txt"
+    agents:
+      provider: "gcp"
+      image: "family/cloud-defend-mkt-ubuntu-2204-tester"

@@ -1,0 +1,52 @@
+# Binaries for programs and plugins
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Temporary vim files
+*.swp
+*.swo
+*.swn
+
+# Test binary, built with `go test -c`
+*.test
+
+# Output of the go coverage tool, specifically when used with LiteIDE
+*.out
+
+artifacts*
+.vscode
+
+vendor/*
+
+dependencies*.csv
+
+# Sensor module generated files
+modules/sensor/bpf_*
+modules/sensor/generated*
+modules/sensor/probes/headers/generated*
+modules/sensor/proto/proto_string.go
+
+# Remote checkout of kibana to sync policy config schema
+kibana
+
+# Integration test results
+junit.xml
+
+# Multi kernel tester
+test/mkt/bpf-check-summary.txt
+test/mkt/*.cpio
+test/mkt/results/
+test/mkt/testrunner/testrunner
+test/mkt/test_bins/bin/*
+test/mkt/kernel_builder/kernels/src
+
+# Terraform
+.terraform/
+.terraform.tfstate.lock.info
+*.tfstate
+*.tfstate.backup
+*.tfvars
+tfplan
