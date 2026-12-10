@@ -50,3 +50,4 @@ test/mkt/kernel_builder/kernels/src
 *.tfstate.backup
 *.tfvars
 tfplan
+pkg/ecs/elastic-ecs/
